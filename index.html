@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Ever Since — a life event journal</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f4ef;
+      --surface: #fffefa;
+      --ink: #20352d;
+      --muted: #78827b;
+      --line: #e8e8df;
+      --green: #245c45;
+      --green-dark: #193f32;
+      --lime: #d9e8a9;
+      --orange: #e8845b;
+      --shadow: 0 12px 34px rgba(35, 54, 43, .06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 "Inter", "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 27px 19px 22px;
+      background: #fbfaf6;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+    .brand-mark {
+      width: 35px; height: 35px; border-radius: 12px; display: grid; place-items: center;
+      color: white; background: var(--green); font-size: 19px; font-weight: 700;
+    }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-caption { margin-top: -3px; color: var(--muted); font-size: 11px; letter-spacing: .3px; }
+    .side-label { margin: 43px 10px 12px; color: #9aa19b; font-size: 10px; font-weight: 750; letter-spacing: 1.45px; text-transform: uppercase; }
+    .nav-button {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px;
+      border: 0; border-radius: 10px; background: transparent; color: #627068; text-align: left;
+      font-size: 13px; transition: background .15s, color .15s;
+    }
+    .nav-button:hover { background: #f0f1e9; color: var(--ink); }
+    .nav-button.active { background: #e9eee5; color: var(--green-dark); font-weight: 700; }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; }
+    .nav-count { margin-left: auto; color: #929b94; font-size: 11px; }
+    .sidebar-spacer { flex: 1; }
+    .privacy-note { margin: 16px 3px 0; padding: 15px 13px; border: 1px solid #e8e9df; border-radius: 12px; background: #f7f7f0; }
+    .privacy-title { display: flex; align-items: center; gap: 7px; color: #45574d; font-size: 12px; font-weight: 700; }
+    .privacy-note p { margin: 7px 0 0; color: #858d86; font-size: 11px; line-height: 1.55; }
+    .side-footer { padding: 16px 10px 0; color: #a0a59e; font-size: 10px; }
+
+    .main { min-width: 0; padding: 0 42px 60px; }
+    .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .crumb { color: #8a928b; font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .icon-button {
+      width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid var(--line);
+      border-radius: 11px; background: var(--surface); color: #65736a; font-size: 16px;
+    }
+    .icon-button:hover { background: #f0f2eb; }
+    .avatar {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+      background: #e7d8c8; color: #705944; font-size: 12px; font-weight: 750;
+    }
+    .page { max-width: 1240px; margin: 0 auto; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 36px 0 25px; }
+    .eyebrow { color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: 1.55px; text-transform: uppercase; }
+    h1 { margin: 7px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 4vw, 42px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.1; }
+    .welcome p { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 43px;
+      padding: 0 17px; border: 0; border-radius: 10px; background: var(--green); color: white;
+      font-size: 12px; font-weight: 700; box-shadow: 0 5px 12px rgba(36, 92, 69, .14); transition: background .15s, transform .15s;
+    }
+    .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .primary-button:focus-visible, .secondary-button:focus-visible, .icon-button:focus-visible, .nav-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid #a9c783; outline-offset: 2px;
+    }
+    .overview {
+      display: grid; grid-template-columns: minmax(0, 1.75fr) repeat(3, minmax(120px, .75fr));
+      gap: 12px; margin-bottom: 25px;
+    }
+    .hero-card, .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow); }
+    .hero-card {
+      min-height: 130px; position: relative; overflow: hidden; padding: 20px 22px;
+      background: var(--green-dark); color: #fffdf6;
+    }
+    .hero-card:after {
+      content: ""; position: absolute; width: 160px; height: 160px; right: 7px; top: -65px;
+      border: 1px solid rgba(222, 237, 193, .22); border-radius: 50%;
+      box-shadow: 0 0 0 16px rgba(222, 237, 193, .05), 0 0 0 34px rgba(222, 237, 193, .045);
+    }
+    .hero-label { color: #c1d6b1; font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+    .hero-number { margin-top: 7px; font-family: Georgia, serif; font-size: 35px; line-height: 1.1; }
+    .hero-caption { margin-top: 4px; color: #cfdbd0; font-size: 11px; }
+    .stat-card { min-height: 130px; padding: 20px 16px; }
+    .stat-symbol { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; background: #eef1e8; color: var(--green); font-size: 13px; }
+    .stat-value { margin-top: 14px; font-family: Georgia, serif; font-size: 26px; line-height: 1; }
+    .stat-label { margin-top: 6px; color: #8a928b; font-size: 10px; }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 18px; }
+    .timeline-panel { min-height: 470px; padding: 21px 23px 26px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .section-heading h2, .right-heading { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -.2px; }
+    .section-subtitle { margin-top: 3px; color: #909890; font-size: 11px; }
+    .timeline-tools { display: flex; align-items: center; gap: 8px; }
+    .search-wrap { position: relative; }
+    .search-icon { position: absolute; top: 8px; left: 10px; color: #8c958d; font-size: 13px; }
+    .search-input {
+      width: 165px; height: 34px; padding: 0 10px 0 29px; border: 1px solid var(--line);
+      border-radius: 8px; background: #fff; color: var(--ink); font-size: 11px;
+    }
+    .secondary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px;
+      padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+      color: #617067; font-size: 11px; font-weight: 650;
+    }
+    .secondary-button:hover { background: #f5f6f0; }
+    .timeline { margin-top: 23px; }
+    .year-group { position: relative; display: grid; grid-template-columns: 66px minmax(0, 1fr); column-gap: 13px; }
+    .year-group:not(:last-child) { padding-bottom: 7px; }
+    .year-label { padding-top: 8px; color: #8a938c; font-family: Georgia, serif; font-size: 15px; text-align: right; }
+    .year-events { position: relative; padding-left: 22px; border-left: 1px solid #e4e9df; }
+    .event { position: relative; margin-bottom: 12px; padding: 13px 15px 12px; border: 1px solid #eceee6; border-radius: 11px; background: #fff; }
+    .event:last-child { margin-bottom: 13px; }
+    .event:before { content: ""; position: absolute; top: 18px; left: -28px; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 1px #b7c9b5; }
+    .event-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .event-date { color: #9aa19b; font-size: 9px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+    .event-title { margin-top: 3px; color: #30453a; font-size: 13px; font-weight: 750; }
+    .event-menu { flex-shrink: 0; padding: 0 3px; border: 0; background: none; color: #99a19a; font-size: 18px; line-height: 1; }
+    .event-menu:hover { color: var(--ink); }
+    .event-detail { margin-top: 6px; color: #858e87; font-size: 11px; }
+    .event-meta { display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+    .category-chip { padding: 3px 8px; border-radius: 99px; background: #f1f3ea; color: #66745f; font-size: 9px; font-weight: 700; }
+    .event-place { color: #a0a69f; font-size: 10px; }
+    .empty-state { padding: 48px 20px 34px; text-align: center; }
+    .empty-illustration { width: 72px; height: 72px; display: grid; place-items: center; margin: 0 auto 15px; border: 1px solid #e7eadf; border-radius: 50%; background: #f7f8f2; color: var(--green); font-size: 28px; }
+    .empty-state h3 { margin: 0; font-family: Georgia, serif; font-size: 20px; font-weight: 500; }
+    .empty-state p { max-width: 310px; margin: 7px auto 17px; color: #8a928b; font-size: 11px; }
+    .side-column { display: grid; gap: 14px; }
+    .side-panel { padding: 18px; }
+    .side-title-row { display: flex; align-items: center; justify-content: space-between; }
+    .text-link { padding: 0; border: 0; background: none; color: var(--green); font-size: 10px; font-weight: 700; }
+    .upcoming-empty { margin-top: 14px; padding: 14px; border: 1px dashed #e2e7dc; border-radius: 10px; color: #929a93; font-size: 11px; text-align: center; }
+    .upcoming-item { display: flex; gap: 11px; margin-top: 15px; }
+    .date-tile { flex: 0 0 39px; height: 43px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; background: #eef2e8; color: var(--green); }
+    .date-tile strong { font-size: 15px; line-height: 1.1; }
+    .date-tile span { margin-top: 2px; font-size: 8px; font-weight: 750; letter-spacing: .5px; text-transform: uppercase; }
+    .upcoming-copy { min-width: 0; padding-top: 3px; }
+    .upcoming-copy strong { display: block; overflow: hidden; color: #42554a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .upcoming-copy span { color: #969d96; font-size: 9px; }
+    .categories-list { display: grid; gap: 11px; margin-top: 16px; }
+    .category-row { display: flex; align-items: center; gap: 9px; color: #68746d; font-size: 11px; }
+    .category-dot { width: 8px; height: 8px; border-radius: 50%; background: #8ba47c; }
+    .category-row:nth-child(2) .category-dot { background: #dfa179; }
+    .category-row:nth-child(3) .category-dot { background: #9b9bd0; }
+    .category-row:nth-child(4) .category-dot { background: #78a5a1; }
+    .category-row:nth-child(5) .category-dot { background: #cf8b9b; }
+    .category-row:nth-child(6) .category-dot { background: #c3a45e; }
+    .category-row span:last-child { margin-left: auto; color: #9ca39c; font-size: 10px; }
+    .memory-card { position: relative; overflow: hidden; padding: 18px 17px; background: #f0efe5; }
+    .memory-card:after { content: "“"; position: absolute; top: -31px; right: 9px; color: rgba(36, 92, 69, .08); font-family: Georgia, serif; font-size: 115px; }
+    .memory-tag { color: #768366; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .memory-card p { position: relative; z-index: 1; margin: 9px 0 0; color: #526055; font-family: Georgia, serif; font-size: 15px; line-height: 1.5; }
+    .footer-note { padding-top: 22px; color: #a2a79f; font-size: 10px; text-align: center; }
+
+    dialog {
+      width: min(460px, calc(100vw - 28px)); max-height: calc(100vh - 30px); padding: 0;
+      overflow: auto; border: 1px solid #e5e8df; border-radius: 16px; background: var(--surface);
+      color: var(--ink); box-shadow: 0 24px 80px rgba(19, 40, 28, .22);
+    }
+    dialog::backdrop { background: rgba(22, 38, 29, .42); backdrop-filter: blur(2px); }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 21px 23px 16px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-family: Georgia, serif; font-size: 23px; font-weight: 500; }
+    .dialog-head p { margin: 4px 0 0; color: #929991; font-size: 11px; }
+    .close-button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f3f4ee; color: #65736a; font-size: 17px; }
+    .event-form { display: grid; gap: 14px; padding: 18px 23px 22px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: #56645a; font-size: 11px; font-weight: 700; }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid #e3e7dd; border-radius: 8px;
+      background: #fff; color: var(--ink); font-size: 12px;
+    }
+    .field textarea { min-height: 75px; resize: vertical; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 2px; }
+    .delete-button { padding: 8px 0; border: 0; background: none; color: #b65b4c; font-size: 11px; font-weight: 700; }
+    .form-actions-right { display: flex; gap: 8px; margin-left: auto; }
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 11px 15px;
+      border-radius: 10px; background: var(--green-dark); color: white; font-size: 12px;
+      box-shadow: 0 8px 24px rgba(25, 63, 50, .2); opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-brand { display: none; }
+    @media (max-width: 1040px) {
+      .main { padding-right: 26px; padding-left: 26px; }
+      .overview { grid-template-columns: repeat(3, minmax(110px, 1fr)); }
+      .hero-card { grid-column: 1 / -1; min-height: 112px; }
+      .content-grid { grid-template-columns: minmax(0, 1fr) 230px; gap: 13px; }
+    }
+    @media (max-width: 760px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; z-index: 3; top: auto; right: 0; bottom: 0; left: 0; width: auto; height: 62px; padding: 7px 12px; border-top: 1px solid var(--line); border-right: 0; background: rgba(251, 250, 246, .96); backdrop-filter: blur(10px); }
+      .brand, .side-label, .sidebar-spacer, .privacy-note, .side-footer { display: none; }
+      .sidebar nav { display: flex; justify-content: space-around; gap: 2px; }
+      .nav-button { width: auto; flex-direction: column; justify-content: center; gap: 1px; min-width: 64px; padding: 4px 7px; font-size: 9px; }
+      .nav-icon { font-size: 15px; }
+      .nav-count { display: none; }
+      .main { padding: 0 18px 84px; }
+      .topbar { height: 62px; }
+      .crumb { display: none; }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 750; }
+      .mobile-brand .brand-mark { width: 29px; height: 29px; border-radius: 9px; font-size: 15px; }
+      .welcome { align-items: flex-start; flex-direction: column; gap: 16px; padding: 27px 0 19px; }
+      h1 { font-size: 34px; }
+      .overview { gap: 8px; margin-bottom: 14px; }
+      .hero-card { min-height: 108px; padding: 17px; }
+      .stat-card { min-height: 94px; padding: 12px 11px; }
+      .stat-value { margin-top: 9px; font-size: 22px; }
+      .stat-label { font-size: 9px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .timeline-panel { padding: 18px 15px 20px; }
+      .timeline-tools { align-items: flex-end; flex-direction: column; }
+      .search-input { width: 136px; }
+      .secondary-button { min-height: 29px; }
+      .side-column { grid-template-columns: 1fr 1fr; }
+      .side-panel, .memory-card { min-width: 0; padding: 15px; }
+      .memory-card { grid-column: 1 / -1; }
+      .year-group { grid-template-columns: 43px minmax(0, 1fr); column-gap: 9px; }
+      .year-label { font-size: 13px; }
+      .year-events { padding-left: 16px; }
+      .event:before { left: -22px; }
+    }
+    @media (max-width: 420px) {
+      .main { padding-right: 13px; padding-left: 13px; }
+      .top-actions { gap: 7px; }
+      .overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero-card { grid-column: 1 / -1; }
+      .stat-card { padding: 11px 8px; }
+      .stat-label { line-height: 1.2; }
+      .section-heading { align-items: flex-start; }
+      .section-heading h2 { font-size: 14px; }
+      .section-subtitle { max-width: 155px; }
+      .timeline-tools { gap: 5px; }
+      .search-input { width: 124px; }
+      .side-column { grid-template-columns: 1fr; }
+      .memory-card { grid-column: auto; }
+      .field-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">e</div>
+        <div><div class="brand-name">ever since</div><div class="brand-caption">YOUR LIFE, IN MOMENTS</div></div>
+      </div>
+      <div class="side-label">Your space</div>
+      <nav>
+        <button class="nav-button active" type="button" data-filter="all"><span class="nav-icon">◷</span>All moments <span class="nav-count" id="nav-count">0</span></button>
+        <button class="nav-button" type="button" data-filter="Upcoming"><span class="nav-icon">⌁</span>Coming up</button>
+      </nav>
+      <div class="side-label">Collections</div>
+      <nav id="category-nav"></nav>
+      <div class="sidebar-spacer"></div>
+      <div class="privacy-note">
+        <div class="privacy-title"><span aria-hidden="true">◈</span> Just for you</div>
+        <p>Your moments stay in this browser. Export a backup anytime from the top menu.</p>
+      </div>
+      <div class="side-footer">A little space for your whole story.</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Your space <span aria-hidden="true">/</span> <strong>Life timeline</strong></div>
+        <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">e</span>ever since</div>
+        <div class="top-actions">
+          <button class="icon-button" id="export-button" type="button" aria-label="Export your events" title="Export events">⇧</button>
+          <button class="icon-button" id="import-button" type="button" aria-label="Import events" title="Import events">⇩</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+          <div class="avatar" aria-label="Your personal timeline">✳</div>
+        </div>
+      </header>
+
+      <div class="page">
+        <section class="welcome">
+          <div>
+            <div class="eyebrow">A life well remembered</div>
+            <h1>Your story, so far.</h1>
+            <p>Keep the big days, little moments, and everything in between.</p>
+          </div>
+          <button class="primary-button" id="add-event" type="button"><span aria-hidden="true">＋</span> Add a moment</button>
+        </section>
+
+        <section class="overview" aria-label="Your timeline overview">
+          <div class="hero-card">
+            <div class="hero-label">A collection of moments</div>
+            <div class="hero-number" id="hero-count">0</div>
+            <div class="hero-caption" id="hero-caption">Every story starts somewhere.</div>
+          </div>
+          <div class="stat-card"><div class="stat-symbol" aria-hidden="true">◷</div><div class="stat-value" id="years-count">—</div><div class="stat-label">years remembered</div></div>
+          <div class="stat-card"><div class="stat-symbol" aria-hidden="true">✦</div><div class="stat-value" id="upcoming-count">0</div><div class="stat-label">coming up</div></div>
+          <div class="stat-card"><div class="stat-symbol" aria-hidden="true">♡</div><div class="stat-value" id="categories-count">0</div><div class="stat-label">collections</div></div>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel timeline-panel" aria-labelledby="timeline-heading">
+            <div class="section-heading">
+              <div>
+                <h2 id="timeline-heading">Your timeline</h2>
+                <div class="section-subtitle" id="timeline-subtitle">A little archive of the moments that made you.</div>
+              </div>
+              <div class="timeline-tools">
+                <label class="search-wrap">
+                  <span class="search-icon" aria-hidden="true">⌕</span>
+                  <input class="search-input" id="search-input" type="search" placeholder="Find a moment…" aria-label="Search moments">
+                </label>
+                <button class="secondary-button" id="sort-button" type="button" aria-label="Change sort order">↓ Newest</button>
+              </div>
+            </div>
+            <div class="timeline" id="timeline" aria-live="polite"></div>
+          </section>
+
+          <aside class="side-column" aria-label="Timeline details">
+            <section class="panel side-panel">
+              <div class="side-title-row"><h2 class="right-heading">Coming up</h2><button class="text-link" type="button" id="upcoming-link">View all</button></div>
+              <div id="upcoming-list"></div>
+            </section>
+            <section class="panel side-panel">
+              <div class="side-title-row"><h2 class="right-heading">Collections</h2></div>
+              <div class="categories-list" id="category-summary"></div>
+            </section>
+            <section class="panel memory-card">
+              <div class="memory-tag">A gentle reminder</div>
+              <p>“The small things? The little moments? They aren’t little.”</p>
+            </section>
+          </aside>
+        </div>
+        <div class="footer-note">Made for remembering. Your moments are saved on this device.</div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="event-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <div><h2 id="dialog-title">Add a moment</h2><p>Give a memory a place in your story.</p></div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="Close dialog">×</button>
+    </div>
+    <form class="event-form" id="event-form">
+      <input type="hidden" id="event-id">
+      <div class="field"><label for="event-title">What happened?</label><input id="event-title" name="title" maxlength="100" required placeholder="A moment worth remembering"></div>
+      <div class="field-row">
+        <div class="field"><label for="event-date">When?</label><input id="event-date" name="date" type="date" required></div>
+        <div class="field"><label for="event-category">Collection</label>
+          <select id="event-category" name="category">
+            <option>Milestone</option><option>Family</option><option>Travel</option><option>Work</option><option>Love</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label for="event-place">Where? <span style="font-weight:400;color:#969d96">(optional)</span></label><input id="event-place" name="place" maxlength="80" placeholder="A place, near or far"></div>
+      <div class="field"><label for="event-notes">A few more details <span style="font-weight:400;color:#969d96">(optional)</span></label><textarea id="event-notes" name="notes" maxlength="500" placeholder="What would you like to remember?"></textarea></div>
+      <div class="form-actions">
+        <button class="delete-button" id="delete-event" type="button" hidden>Delete moment</button>
+        <div class="form-actions-right">
+          <button class="secondary-button" id="cancel-dialog" type="button">Cancel</button>
+          <button class="primary-button" type="submit">Save moment</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "ever-since-events-v1";
+      const CATEGORIES = ["Milestone", "Family", "Travel", "Work", "Love", "Other"];
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => [...document.querySelectorAll(selector)];
+      const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+      let events = loadEvents();
+      let activeFilter = "all";
+      let newestFirst = true;
+      let searchTerm = "";
+      let toastTimer;
+
+      function loadEvents() {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (!stored) return [];
+          const parsed = JSON.parse(stored);
+          if (!Array.isArray(parsed)) throw new Error("Saved timeline data is not a list.");
+          return parsed.filter((item) => item && typeof item.id === "string" && typeof item.title === "string"
+            && typeof item.date === "string" && !Number.isNaN(parseDate(item.date).getTime()))
+            .map((item) => ({
+              id: item.id,
+              title: item.title.slice(0, 100),
+              date: item.date,
+              category: CATEGORIES.includes(item.category) ? item.category : "Other",
+              place: typeof item.place === "string" ? item.place.slice(0, 80) : "",
+              notes: typeof item.notes === "string" ? item.notes.slice(0, 500) : ""
+            }));
+        } catch (error) {
+          console.error("Could not load saved timeline:", error);
+          window.setTimeout(() => showToast("Couldn't read saved moments. Check this browser's storage."), 0);
+          return [];
+        }
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+        } catch (error) {
+          console.error("Could not save timeline:", error);
+          showToast("Couldn't save changes. Check available browser storage.");
+          return false;
+        }
+        return true;
+      }
+
+      function parseDate(value) {
+        const [year, month, day] = value.split("-").map(Number);
+        return new Date(year, month - 1, day);
+      }
+
+      function formatDate(value, options = { month: "long", day: "numeric", year: "numeric" }) {
+        return parseDate(value).toLocaleDateString(undefined, options);
+      }
+
+      function todayInputValue() {
+        const today = new Date();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+        return `${today.getFullYear()}-${month}-${day}`;
+      }
+
+      function dateKey(value) {
+        const date = parseDate(value);
+        return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+      }
+
+      function futureEvents() {
+        const today = new Date();
+        const todayKey = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+        return events.filter((event) => dateKey(event.date) >= todayKey)
+          .sort((a, b) => dateKey(a.date) - dateKey(b.date));
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+
+      function render() {
+        const years = new Set(events.map((event) => parseDate(event.date).getFullYear()));
+        const categoryCount = new Set(events.map((event) => event.category)).size;
+        const upcoming = futureEvents();
+        $("#hero-count").textContent = events.length;
+        $("#hero-caption").textContent = events.length === 0 ? "Every story starts somewhere." : events.length === 1 ? "One moment, held onto." : "Every moment, part of your story.";
+        $("#years-count").textContent = years.size || "—";
+        $("#upcoming-count").textContent = upcoming.length;
+        $("#categories-count").textContent = categoryCount;
+        $("#nav-count").textContent = events.length;
+        renderTimeline();
+        renderUpcoming(upcoming);
+        renderCategories();
+        renderNavigation();
+      }
+
+      function filteredEvents() {
+        const query = searchTerm.trim().toLocaleLowerCase();
+        return events.filter((event) => {
+          const categoryMatches = activeFilter === "all" || (activeFilter === "Upcoming"
+            ? futureEvents().some((upcoming) => upcoming.id === event.id)
+            : event.category === activeFilter);
+          const searchMatches = !query || [event.title, event.notes, event.place, event.category]
+            .some((value) => value.toLocaleLowerCase().includes(query));
+          return categoryMatches && searchMatches;
+        }).sort((a, b) => (newestFirst ? -1 : 1) * (dateKey(a.date) - dateKey(b.date)));
+      }
+
+      function renderTimeline() {
+        const target = $("#timeline");
+        const list = filteredEvents();
+        const heading = activeFilter === "all" ? "Your timeline" : activeFilter === "Upcoming" ? "Coming up" : activeFilter;
+        $("#timeline-heading").textContent = heading;
+        $("#timeline-subtitle").textContent = searchTerm ? `Showing matches for “${searchTerm}”.` : activeFilter === "Upcoming"
+          ? "Future moments and dates to look forward to." : "A little archive of the moments that made you.";
+        if (!list.length) {
+          const emptyCopy = events.length === 0 && activeFilter === "all" && !searchTerm
+            ? ["Your story starts here.", "Add a birthday, a big adventure, or an ordinary Tuesday you never want to forget."]
+            : ["No moments found.", "Try another search or collection, or add a new moment to your timeline."];
+          target.innerHTML = `<div class="empty-state"><div class="empty-illustration" aria-hidden="true">✳</div><h3>${emptyCopy[0]}</h3><p>${emptyCopy[1]}</p><button class="primary-button" type="button" data-action="add"><span aria-hidden="true">＋</span> Add a moment</button></div>`;
+          return;
+        }
+        const groups = new Map();
+        for (const event of list) {
+          const year = parseDate(event.date).getFullYear();
+          if (!groups.has(year)) groups.set(year, []);
+          groups.get(year).push(event);
+        }
+        target.innerHTML = [...groups.entries()].map(([year, yearEvents]) => `
+          <section class="year-group" aria-label="${year}">
+            <div class="year-label">${year}</div>
+            <div class="year-events">${yearEvents.map((event) => `
+              <article class="event">
+                <div class="event-top">
+                  <div><div class="event-date">${escapeHTML(formatDate(event.date, { month: "short", day: "numeric" }))}</div>
+                    <div class="event-title">${escapeHTML(event.title)}</div></div>
+                  <button class="event-menu" type="button" data-action="edit" data-id="${escapeHTML(event.id)}" aria-label="Edit ${escapeHTML(event.title)}" title="Edit moment">···</button>
+                </div>
+                ${event.notes ? `<div class="event-detail">${escapeHTML(event.notes)}</div>` : ""}
+                <div class="event-meta"><span class="category-chip">${escapeHTML(event.category)}</span>${event.place ? `<span class="event-place">⌖ ${escapeHTML(event.place)}</span>` : ""}</div>
+              </article>`).join("")}</div>
+          </section>`).join("");
+      }
+
+      function renderUpcoming(upcoming) {
+        const target = $("#upcoming-list");
+        if (!upcoming.length) {
+          target.innerHTML = '<div class="upcoming-empty">Your next chapter is unwritten.<br>Add a future date to see it here.</div>';
+          return;
+        }
+        target.innerHTML = upcoming.slice(0, 3).map((event) => {
+          const date = parseDate(event.date);
+          return `<div class="upcoming-item"><div class="date-tile"><strong>${date.getDate()}</strong><span>${escapeHTML(date.toLocaleDateString(undefined, { month: "short" }))}</span></div><div class="upcoming-copy"><strong>${escapeHTML(event.title)}</strong><span>${escapeHTML(date.toLocaleDateString(undefined, { weekday: "long", year: "numeric" }))}</span></div></div>`;
+        }).join("");
+      }
+
+      function renderCategories() {
+        const counts = CATEGORIES.map((category) => [category, events.filter((event) => event.category === category).length]);
+        $("#category-summary").innerHTML = counts.map(([category, count]) => `<div class="category-row"><i class="category-dot" aria-hidden="true"></i>${escapeHTML(category)}<span>${count}</span></div>`).join("");
+      }
+
+      function renderNavigation() {
+        $("#category-nav").innerHTML = CATEGORIES.map((category) => `<button class="nav-button ${activeFilter === category ? "active" : ""}" type="button" data-filter="${escapeHTML(category)}"><span class="nav-icon" aria-hidden="true">·</span>${escapeHTML(category)}<span class="nav-count">${events.filter((event) => event.category === category).length}</span></button>`).join("");
+        $$(".nav-button[data-filter]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.filter === activeFilter);
+        });
+      }
+
+      function openDialog(event = null) {
+        const dialog = $("#event-dialog");
+        $("#event-form").reset();
+        $("#event-id").value = event?.id || "";
+        $("#dialog-title").textContent = event ? "Edit this moment" : "Add a moment";
+        $("#event-title").value = event?.title || "";
+        $("#event-date").value = event?.date || todayInputValue();
+        $("#event-category").value = event?.category || "Milestone";
+        $("#event-place").value = event?.place || "";
+        $("#event-notes").value = event?.notes || "";
+        $("#delete-event").hidden = !event;
+        dialog.showModal();
+        $("#event-title").focus();
+      }
+
+      $("#add-event").addEventListener("click", () => openDialog());
+      $("#timeline").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        if (button.dataset.action === "add") openDialog();
+        if (button.dataset.action === "edit") openDialog(events.find((item) => item.id === button.dataset.id));
+      });
+      $("#close-dialog").addEventListener("click", () => $("#event-dialog").close());
+      $("#cancel-dialog").addEventListener("click", () => $("#event-dialog").close());
+      $("#event-dialog").addEventListener("click", (event) => {
+        if (event.target === $("#event-dialog")) $("#event-dialog").close();
+      });
+
+      $("#event-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!event.currentTarget.reportValidity()) return;
+        const id = $("#event-id").value;
+        const updated = {
+          id: id || (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`),
+          title: $("#event-title").value.trim(),
+          date: $("#event-date").value,
+          category: $("#event-category").value,
+          place: $("#event-place").value.trim(),
+          notes: $("#event-notes").value.trim()
+        };
+        if (!updated.title || !updated.date || !CATEGORIES.includes(updated.category)) return;
+        const previous = events;
+        events = id ? events.map((item) => item.id === id ? updated : item) : [...events, updated];
+        if (!persist()) { events = previous; return; }
+        $("#event-dialog").close();
+        render();
+        showToast(id ? "Moment updated." : "A new moment, remembered.");
+      });
+
+      $("#delete-event").addEventListener("click", () => {
+        const id = $("#event-id").value;
+        const event = events.find((item) => item.id === id);
+        if (!event || !window.confirm(`Delete “${event.title}” from your timeline?`)) return;
+        const previous = events;
+        events = events.filter((item) => item.id !== id);
+        if (!persist()) { events = previous; return; }
+        $("#event-dialog").close();
+        render();
+        showToast("Moment deleted.");
+      });
+
+      $("#search-input").addEventListener("input", (event) => {
+        searchTerm = event.target.value;
+        renderTimeline();
+      });
+      $("#sort-button").addEventListener("click", () => {
+        newestFirst = !newestFirst;
+        $("#sort-button").textContent = newestFirst ? "↓ Newest" : "↑ Oldest";
+        renderTimeline();
+      });
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest(".nav-button[data-filter]");
+        if (!button) return;
+        activeFilter = button.dataset.filter;
+        renderTimeline();
+        renderNavigation();
+      });
+      $("#upcoming-link").addEventListener("click", () => {
+        activeFilter = "Upcoming";
+        renderTimeline();
+        renderNavigation();
+      });
+
+      $("#export-button").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), events }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `ever-since-${new Date().toISOString().slice(0, 10)}.json`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        showToast("Your timeline backup is ready.");
+      });
+
+      $("#import-button").addEventListener("click", () => $("#import-file").click());
+      $("#import-file").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const imported = Array.isArray(parsed) ? parsed : parsed.events;
+          if (!Array.isArray(imported) || !imported.every((item) => item && typeof item.title === "string"
+            && typeof item.date === "string" && !Number.isNaN(parseDate(item.date).getTime()))) {
+            throw new Error("The selected file doesn't contain a valid moments list.");
+          }
+          const additions = imported.map((item) => ({
+            id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            title: item.title.slice(0, 100),
+            date: item.date,
+            category: CATEGORIES.includes(item.category) ? item.category : "Other",
+            place: typeof item.place === "string" ? item.place.slice(0, 80) : "",
+            notes: typeof item.notes === "string" ? item.notes.slice(0, 500) : ""
+          }));
+          const previous = events;
+          events = [...events, ...additions];
+          if (!persist()) { events = previous; return; }
+          render();
+          showToast(`${additions.length} ${additions.length === 1 ? "moment" : "moments"} imported.`);
+        } catch (error) {
+          console.error("Could not import timeline:", error);
+          showToast(error instanceof SyntaxError ? "That file isn't valid JSON." : error.message || "Couldn't import that file.");
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
